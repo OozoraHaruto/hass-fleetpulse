@@ -9,7 +9,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class PackageStructureTest(unittest.TestCase):
     def test_hacs_and_home_assistant_files_exist(self) -> None:
+        self.assertTrue((ROOT / "LICENSE").is_file())
         self.assertTrue((ROOT / "hacs.json").is_file())
+        self.assertTrue(
+            (ROOT / "custom_components/fleetpulse/brand/icon.png").is_file()
+        )
         self.assertTrue((ROOT / "custom_components/fleetpulse/manifest.json").is_file())
         self.assertTrue(
             (ROOT / "custom_components/fleetpulse/translations/en.json").is_file()

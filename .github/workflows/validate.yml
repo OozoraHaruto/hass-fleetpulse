@@ -48,7 +48,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verify required files
         run: |
+          test -f LICENSE
           test -f hacs.json
+          test -f custom_components/fleetpulse/brand/icon.png
           test -f custom_components/fleetpulse/manifest.json
           test -f custom_components/fleetpulse/translations/en.json
       - name: Check committed secrets and local configs
