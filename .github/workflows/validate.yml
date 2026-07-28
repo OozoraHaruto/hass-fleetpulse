@@ -53,4 +53,4 @@ jobs:
           test -f custom_components/fleetpulse/translations/en.json
       - name: Check committed secrets and local configs
         run: |
-          ! git grep -nE 'super-secret-token|real-token|fleetpulse-token|\.storage|secrets\.yaml|home-assistant_v2\.db'
+          ! git grep -nE 'super-secret[-]token|real[-]token|fleetpulse[-]token|[.]storage|secrets[.]yaml|home-assistant_v2[.]db'
