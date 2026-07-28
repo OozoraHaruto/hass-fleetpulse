@@ -1,0 +1,51 @@
+{
+  "title": "FleetPulse",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect FleetPulse",
+        "data": {
+          "name": "Name",
+          "ip": "IP address or host",
+          "port": "Port",
+          "token": "Bearer token",
+          "ssl": "Use HTTPS"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure FleetPulse",
+        "data": {
+          "name": "Name",
+          "ip": "IP address or host",
+          "port": "Port",
+          "token": "Bearer token",
+          "ssl": "Use HTTPS"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not connect to FleetPulse. Check the IP address, port, and protocol.",
+      "invalid_auth": "FleetPulse rejected the token.",
+      "invalid_response": "FleetPulse responded, but the response did not match the expected stats schema.",
+      "unknown": "Unexpected error while connecting to FleetPulse."
+    },
+    "abort": {
+      "already_configured": "This FleetPulse target is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "FleetPulse Sensors",
+        "description": "{reason}",
+        "data": {
+          "sensor_filter_mode": "Sensor filter mode",
+          "selected_sensor_keys": "Selected sensor keys"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {}
+  }
+}

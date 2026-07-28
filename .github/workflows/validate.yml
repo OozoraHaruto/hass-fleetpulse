@@ -1,0 +1,56 @@
+name: Validate
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+jobs:
+  validate-hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: HACS validation
+        uses: hacs/action@main
+        with:
+          category: integration
+
+  validate-hassfest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hassfest validation
+        uses: home-assistant/actions/hassfest@master
+
+  python-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install dependencies
+        run: python -m pip install -e ".[test]"
+      - name: Ruff format
+        run: ruff format --check
+      - name: Ruff check
+        run: ruff check
+      - name: Mypy
+        run: mypy custom_components/fleetpulse tests
+      - name: Tests
+        run: pytest
+
+  package-structure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify required files
+        run: |
+          test -f hacs.json
+          test -f custom_components/fleetpulse/manifest.json
+          test -f custom_components/fleetpulse/translations/en.json
+      - name: Check committed secrets and local configs
+        run: |
+          ! git grep -nE 'super-secret-token|real-token|fleetpulse-token|\.storage|secrets\.yaml|home-assistant_v2\.db'
