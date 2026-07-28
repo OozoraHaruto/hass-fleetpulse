@@ -14,6 +14,7 @@ from homeassistant.helpers.selector import (
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
+    SelectSelectorMode,
 )
 
 from .api import CannotConnect, FleetPulseClient, InvalidAuth, InvalidResponse
@@ -132,14 +133,11 @@ class FleetPulseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: i
     @callback
     def async_get_options_flow(config_entry):
         """Create the options flow."""
-        return FleetPulseOptionsFlow(config_entry)
+        return FleetPulseOptionsFlow()
 
 
 class FleetPulseOptionsFlow(config_entries.OptionsFlow):
     """Handle FleetPulse sensor filtering options."""
-
-    def __init__(self, config_entry) -> None:
-        self.config_entry = config_entry
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None):
         """Edit FleetPulse options."""
@@ -198,7 +196,7 @@ class FleetPulseOptionsFlow(config_entries.OptionsFlow):
                         SelectSelectorConfig(
                             options=sensor_options,
                             multiple=True,
-                            mode="dropdown",
+                            mode=SelectSelectorMode.DROPDOWN,
                         )
                     ),
                 }

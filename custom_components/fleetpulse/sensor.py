@@ -2,9 +2,16 @@
 
 from __future__ import annotations
 
-from homeassistant.components.sensor import SensorEntity
+from typing import cast
+
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorEntityDescription,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
@@ -48,7 +55,7 @@ async def async_setup_entry(
             for description in descriptions
             if description.key in active_keys and description.key not in known_keys
         ]
-        known_keys.update(entity.entity_description.key for entity in new_entities)
+        known_keys.update(entity._fleetpulse_description.key for entity in new_entities)
         if new_entities:
             async_add_entities(new_entities)
 
@@ -59,8 +66,6 @@ async def async_setup_entry(
 class FleetPulseSensor(FleetPulseEntity, SensorEntity):
     """FleetPulse stats sensor."""
 
-    entity_description: FleetPulseSensorDescription
-
     def __init__(
         self,
         runtime: dict,
@@ -68,18 +73,32 @@ class FleetPulseSensor(FleetPulseEntity, SensorEntity):
         description: FleetPulseSensorDescription,
     ) -> None:
         super().__init__(runtime, entry, description)
-        self._attr_device_class = description.device_class
+        self.entity_description = SensorEntityDescription(
+            key=description.key,
+            translation_key=description.translation_key,
+            name=description.name,
+            device_class=cast(SensorDeviceClass | None, description.device_class),
+            state_class=description.state_class,
+            native_unit_of_measurement=description.native_unit_of_measurement,
+            entity_category=cast(EntityCategory | None, description.entity_category),
+            options=list(description.options) if description.options else None,
+        )
+        self._attr_device_class = cast(
+            SensorDeviceClass | None, description.device_class
+        )
         self._attr_state_class = description.state_class
         self._attr_native_unit_of_measurement = description.native_unit_of_measurement
-        self._attr_entity_category = description.entity_category
-        self._attr_options = description.options
+        self._attr_entity_category = cast(
+            EntityCategory | None, description.entity_category
+        )
+        self._attr_options = list(description.options) if description.options else None
         self._attr_name = description.name
 
     @property
     def native_value(self):
         """Return the native sensor value from coordinator memory."""
         return get_sensor_native_value(
-            self.entity_description, self.coordinator.data or {}
+            self._fleetpulse_description, self.coordinator.data or {}
         )
 
     @property

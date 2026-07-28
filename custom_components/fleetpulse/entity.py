@@ -18,7 +18,7 @@ class FleetPulseEntity(CoordinatorEntity):
         self, runtime: dict, entry, description: FleetPulseSensorDescription
     ) -> None:
         super().__init__(runtime["coordinator"])
-        self.entity_description = description
+        self._fleetpulse_description = description
         self._entry = entry
         self._device_identifier = runtime["device_identifier"]
         self._attr_unique_id = f"{self._device_identifier}_{description.key}"

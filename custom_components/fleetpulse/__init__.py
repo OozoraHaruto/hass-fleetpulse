@@ -45,5 +45,5 @@ async def async_unload_entry(hass, entry) -> bool:
 
 
 async def _async_update_listener(hass, entry) -> None:
-    """Reload FleetPulse when options are changed."""
+    """Reload FleetPulse when config entry data or options are changed."""
     await hass.config_entries.async_reload(entry.entry_id)
