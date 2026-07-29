@@ -196,7 +196,7 @@ class FleetPulseOptionsFlow(config_entries.OptionsFlow):
                         SelectSelectorConfig(
                             options=sensor_options,
                             multiple=True,
-                            mode=SelectSelectorMode.DROPDOWN,
+                            mode=SelectSelectorMode.LIST,
                         )
                     ),
                 }

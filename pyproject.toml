@@ -29,6 +29,9 @@ target-version = "py313"
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "UP"]
 
+[tool.isort]
+profile = "black"
+
 [tool.mypy]
 python_version = "3.13"
 warn_unused_configs = true
