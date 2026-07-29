@@ -19,7 +19,7 @@ DEVICE_CLASS_TEMPERATURE = "temperature"
 DEVICE_CLASS_TIMESTAMP = "timestamp"
 STATE_CLASS_MEASUREMENT = "measurement"
 ENTITY_CATEGORY_DIAGNOSTIC = "diagnostic"
-UNIT_BYTES = "B"
+UNIT_MEGABYTES = "MB"
 UNIT_CELSIUS = "°C"
 UNIT_PERCENT = "%"
 UNIT_SECONDS = "s"
@@ -280,40 +280,40 @@ def _static_descriptions() -> list[FleetPulseSensorDescription]:
             "memory_total_bytes",
             "Memory Total",
             "Memory",
-            _path("memory", "total_bytes"),
+            _megabytes_path("memory", "total_bytes"),
             DEVICE_CLASS_DATA_SIZE,
             STATE_CLASS_MEASUREMENT,
-            UNIT_BYTES,
+            UNIT_MEGABYTES,
             parent_section="memory",
         ),
         _desc(
             "memory_used_bytes",
             "Memory Used",
             "Memory",
-            _path("memory", "used_bytes"),
+            _megabytes_path("memory", "used_bytes"),
             DEVICE_CLASS_DATA_SIZE,
             STATE_CLASS_MEASUREMENT,
-            UNIT_BYTES,
+            UNIT_MEGABYTES,
             parent_section="memory",
         ),
         _desc(
             "memory_free_bytes",
             "Memory Free",
             "Memory",
-            _path("memory", "free_bytes"),
+            _megabytes_path("memory", "free_bytes"),
             DEVICE_CLASS_DATA_SIZE,
             STATE_CLASS_MEASUREMENT,
-            UNIT_BYTES,
+            UNIT_MEGABYTES,
             parent_section="memory",
         ),
         _desc(
             "memory_available_bytes",
             "Memory Available",
             "Memory",
-            _path("memory", "available_bytes"),
+            _megabytes_path("memory", "available_bytes"),
             DEVICE_CLASS_DATA_SIZE,
             STATE_CLASS_MEASUREMENT,
-            UNIT_BYTES,
+            UNIT_MEGABYTES,
             parent_section="memory",
         ),
     ]
@@ -423,10 +423,10 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                     f"{prefix}_total_bytes",
                     f"{disk_name} Total",
                     "Disk",
-                    _path("disks", "volumes", index, "total_bytes"),
+                    _megabytes_path("disks", "volumes", index, "total_bytes"),
                     DEVICE_CLASS_DATA_SIZE,
                     STATE_CLASS_MEASUREMENT,
-                    UNIT_BYTES,
+                    UNIT_MEGABYTES,
                     parent_section="disks",
                     filter_group_key=prefix,
                     filter_group_label=disk_name,
@@ -435,10 +435,10 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                     f"{prefix}_used_bytes",
                     f"{disk_name} Used",
                     "Disk",
-                    _path("disks", "volumes", index, "used_bytes"),
+                    _megabytes_path("disks", "volumes", index, "used_bytes"),
                     DEVICE_CLASS_DATA_SIZE,
                     STATE_CLASS_MEASUREMENT,
-                    UNIT_BYTES,
+                    UNIT_MEGABYTES,
                     parent_section="disks",
                     filter_group_key=prefix,
                     filter_group_label=disk_name,
@@ -447,10 +447,10 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                     f"{prefix}_free_bytes",
                     f"{disk_name} Free",
                     "Disk",
-                    _path("disks", "volumes", index, "free_bytes"),
+                    _megabytes_path("disks", "volumes", index, "free_bytes"),
                     DEVICE_CLASS_DATA_SIZE,
                     STATE_CLASS_MEASUREMENT,
-                    UNIT_BYTES,
+                    UNIT_MEGABYTES,
                     parent_section="disks",
                     filter_group_key=prefix,
                     filter_group_label=disk_name,
@@ -545,20 +545,20 @@ def _gpu_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]:
                     f"{prefix}_memory_total_bytes",
                     f"GPU {index} Memory Total",
                     "GPU",
-                    _path("gpu", "devices", index, "memory_total_bytes"),
+                    _megabytes_path("gpu", "devices", index, "memory_total_bytes"),
                     DEVICE_CLASS_DATA_SIZE,
                     STATE_CLASS_MEASUREMENT,
-                    UNIT_BYTES,
+                    UNIT_MEGABYTES,
                     parent_section="gpu",
                 ),
                 _desc(
                     f"{prefix}_memory_used_bytes",
                     f"GPU {index} Memory Used",
                     "GPU",
-                    _path("gpu", "devices", index, "memory_used_bytes"),
+                    _megabytes_path("gpu", "devices", index, "memory_used_bytes"),
                     DEVICE_CLASS_DATA_SIZE,
                     STATE_CLASS_MEASUREMENT,
-                    UNIT_BYTES,
+                    UNIT_MEGABYTES,
                     parent_section="gpu",
                 ),
                 _desc(
@@ -636,6 +636,18 @@ def _path(*parts: str | int) -> ValueGetter:
         return current
 
     return getter
+
+
+def _megabytes_path(*parts: str | int) -> ValueGetter:
+    getter = _path(*parts)
+
+    def megabytes_getter(stats: StatsPayload) -> Any:
+        value = getter(stats)
+        if value is None:
+            return None
+        return value / 1_000_000
+
+    return megabytes_getter
 
 
 def _joined_path(*parts: str | int) -> ValueGetter:

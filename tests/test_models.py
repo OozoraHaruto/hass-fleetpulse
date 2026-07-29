@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from copy import deepcopy
 from typing import Any
 
 from custom_components.fleetpulse.models import (
@@ -180,6 +181,35 @@ class FleetPulseModelsTest(unittest.TestCase):
         )
         self.assertEqual(
             get_sensor_native_value(descriptions["system_uptime_seconds"], STATS), 0
+        )
+
+    def test_byte_backed_sensors_expose_megabyte_values(self) -> None:
+        stats = deepcopy(STATS)
+        stats["memory"]["total_bytes"] = 123_456_789
+        stats["disks"]["volumes"][0]["total_bytes"] = 500_000_000
+        stats["gpu"]["devices"][0]["memory_total_bytes"] = 64_000_000
+        descriptions = {
+            description.key: description
+            for description in discover_sensor_descriptions(stats)
+        }
+
+        self.assertEqual(
+            descriptions["memory_total_bytes"].native_unit_of_measurement,
+            "MB",
+        )
+        self.assertEqual(
+            get_sensor_native_value(descriptions["memory_total_bytes"], stats),
+            123.456789,
+        )
+        self.assertEqual(
+            get_sensor_native_value(descriptions["disk_0_root_total_bytes"], stats),
+            500,
+        )
+        self.assertEqual(
+            get_sensor_native_value(
+                descriptions["gpu_0_m2_gpu_memory_total_bytes"], stats
+            ),
+            64,
         )
 
     def test_missing_nullable_values_are_unavailable(self) -> None:
