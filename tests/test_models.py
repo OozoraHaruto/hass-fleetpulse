@@ -218,6 +218,21 @@ class FleetPulseModelsTest(unittest.TestCase):
             "wear; backup",
         )
 
+    def test_disk_sensor_names_include_mount_point(self) -> None:
+        descriptions = {
+            description.key: description
+            for description in discover_sensor_descriptions(STATS)
+        }
+
+        self.assertEqual(
+            descriptions["disk_0_root_total_bytes"].name,
+            "Disk / Total",
+        )
+        self.assertEqual(
+            descriptions["disk_0_root_health_temperature_celsius"].name,
+            "Disk / Health Temperature",
+        )
+
     def test_exclude_filter_keeps_new_unselected_keys_by_default(self) -> None:
         self.assertEqual(
             apply_sensor_filter(["a", "b", "c"], "exclude", ["b"]), ["a", "c"]

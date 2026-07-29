@@ -65,6 +65,12 @@ def mount_slug(mount_point: Any) -> str:
     return slugify(mount_point, fallback="root")
 
 
+def mount_label(mount_point: Any) -> str:
+    """Return a human-readable disk mount point label."""
+    text = str(mount_point or "").strip()
+    return text or "unknown"
+
+
 def build_device_identifier(stats: StatsPayload, *, ip: str, port: int) -> str:
     """Build the stable per-target device identifier."""
     target = _mapping(stats.get("target"))
@@ -358,11 +364,12 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
         if not isinstance(volume, Mapping):
             continue
         prefix = f"disk_{index}_{mount_slug(volume.get('mount_point'))}"
+        disk_name = f"Disk {mount_label(volume.get('mount_point'))}"
         descriptions.extend(
             [
                 _desc(
                     f"{prefix}_mount_point",
-                    f"Disk {index} Mount Point",
+                    f"{disk_name} Mount Point",
                     "Disk",
                     _path("disks", "volumes", index, "mount_point"),
                     entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
@@ -370,7 +377,7 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                 ),
                 _desc(
                     f"{prefix}_filesystem_type",
-                    f"Disk {index} Filesystem Type",
+                    f"{disk_name} Filesystem Type",
                     "Disk",
                     _path("disks", "volumes", index, "filesystem_type"),
                     DEVICE_CLASS_ENUM,
@@ -380,7 +387,7 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                 ),
                 _desc(
                     f"{prefix}_total_bytes",
-                    f"Disk {index} Total",
+                    f"{disk_name} Total",
                     "Disk",
                     _path("disks", "volumes", index, "total_bytes"),
                     DEVICE_CLASS_DATA_SIZE,
@@ -390,7 +397,7 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                 ),
                 _desc(
                     f"{prefix}_used_bytes",
-                    f"Disk {index} Used",
+                    f"{disk_name} Used",
                     "Disk",
                     _path("disks", "volumes", index, "used_bytes"),
                     DEVICE_CLASS_DATA_SIZE,
@@ -400,7 +407,7 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                 ),
                 _desc(
                     f"{prefix}_free_bytes",
-                    f"Disk {index} Free",
+                    f"{disk_name} Free",
                     "Disk",
                     _path("disks", "volumes", index, "free_bytes"),
                     DEVICE_CLASS_DATA_SIZE,
@@ -410,7 +417,7 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                 ),
                 _desc(
                     f"{prefix}_percent_used",
-                    f"Disk {index} Used Percent",
+                    f"{disk_name} Used Percent",
                     "Disk",
                     _path("disks", "volumes", index, "percent_used"),
                     state_class=STATE_CLASS_MEASUREMENT,
@@ -423,7 +430,7 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
             [
                 _desc(
                     f"{prefix}_health_status",
-                    f"Disk {index} Health Status",
+                    f"{disk_name} Health Status",
                     "Disk Health",
                     _path("disks", "volumes", index, "health", "status"),
                     DEVICE_CLASS_ENUM,
@@ -433,7 +440,7 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                 ),
                 _desc(
                     f"{prefix}_health_temperature_celsius",
-                    f"Disk {index} Health Temperature",
+                    f"{disk_name} Health Temperature",
                     "Disk Health",
                     _path("disks", "volumes", index, "health", "temperature_celsius"),
                     DEVICE_CLASS_TEMPERATURE,
@@ -443,7 +450,7 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                 ),
                 _desc(
                     f"{prefix}_health_warnings",
-                    f"Disk {index} Health Warnings",
+                    f"{disk_name} Health Warnings",
                     "Disk Health",
                     _joined_path("disks", "volumes", index, "health", "warnings"),
                     entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
