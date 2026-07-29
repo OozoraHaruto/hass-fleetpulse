@@ -19,6 +19,7 @@ CONF_TOKEN = "token"
 CONF_SSL = "ssl"
 
 CONF_SENSOR_FILTER_MODE = "sensor_filter_mode"
+CONF_SELECTED_SENSOR_GROUP_KEYS = "selected_sensor_group_keys"
 CONF_SELECTED_SENSOR_KEYS = "selected_sensor_keys"
 FILTER_EXCLUDE = "exclude"
 FILTER_INCLUDE = "include"

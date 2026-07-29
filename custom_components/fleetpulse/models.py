@@ -46,6 +46,8 @@ class FleetPulseSensorDescription:
     native_unit_of_measurement: str | None = None
     entity_category: str | None = None
     options: tuple[str, ...] | None = None
+    filter_group_key: str | None = None
+    filter_group_label: str | None = None
 
 
 def slugify(value: Any, *, fallback: str = "unknown") -> str:
@@ -101,6 +103,34 @@ def apply_sensor_filter(
     if mode == "include":
         return [key for key in discovered_keys if key in selected]
     return [key for key in discovered_keys if key not in selected]
+
+
+def apply_sensor_description_filter(
+    descriptions: Iterable[FleetPulseSensorDescription],
+    mode: str,
+    selected_sensor_keys: Iterable[str],
+    selected_sensor_group_keys: Iterable[str],
+) -> list[FleetPulseSensorDescription]:
+    """Apply group and individual sensor filtering while preserving order."""
+    selected_groups = set(selected_sensor_group_keys)
+    group_filtered = [
+        description
+        for description in descriptions
+        if not (
+            description.filter_group_key
+            and description.filter_group_key in selected_groups
+        )
+    ]
+    active_keys = set(
+        apply_sensor_filter(
+            (description.key for description in group_filtered),
+            mode,
+            selected_sensor_keys,
+        )
+    )
+    return [
+        description for description in group_filtered if description.key in active_keys
+    ]
 
 
 def discover_sensor_descriptions(
@@ -374,6 +404,8 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                     _path("disks", "volumes", index, "mount_point"),
                     entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
                     parent_section="disks",
+                    filter_group_key=prefix,
+                    filter_group_label=disk_name,
                 ),
                 _desc(
                     f"{prefix}_filesystem_type",
@@ -384,6 +416,8 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                     entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
                     parent_section="disks",
                     options=_single_option(volume.get("filesystem_type")),
+                    filter_group_key=prefix,
+                    filter_group_label=disk_name,
                 ),
                 _desc(
                     f"{prefix}_total_bytes",
@@ -394,6 +428,8 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                     STATE_CLASS_MEASUREMENT,
                     UNIT_BYTES,
                     parent_section="disks",
+                    filter_group_key=prefix,
+                    filter_group_label=disk_name,
                 ),
                 _desc(
                     f"{prefix}_used_bytes",
@@ -404,6 +440,8 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                     STATE_CLASS_MEASUREMENT,
                     UNIT_BYTES,
                     parent_section="disks",
+                    filter_group_key=prefix,
+                    filter_group_label=disk_name,
                 ),
                 _desc(
                     f"{prefix}_free_bytes",
@@ -414,6 +452,8 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                     STATE_CLASS_MEASUREMENT,
                     UNIT_BYTES,
                     parent_section="disks",
+                    filter_group_key=prefix,
+                    filter_group_label=disk_name,
                 ),
                 _desc(
                     f"{prefix}_percent_used",
@@ -423,6 +463,8 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                     state_class=STATE_CLASS_MEASUREMENT,
                     native_unit_of_measurement=UNIT_PERCENT,
                     parent_section="disks",
+                    filter_group_key=prefix,
+                    filter_group_label=disk_name,
                 ),
             ]
         )
@@ -437,6 +479,8 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                     entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
                     parent_section="disks",
                     options=("ok", "warning", "critical", "unknown"),
+                    filter_group_key=prefix,
+                    filter_group_label=disk_name,
                 ),
                 _desc(
                     f"{prefix}_health_temperature_celsius",
@@ -447,6 +491,8 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                     STATE_CLASS_MEASUREMENT,
                     UNIT_CELSIUS,
                     parent_section="disks",
+                    filter_group_key=prefix,
+                    filter_group_label=disk_name,
                 ),
                 _desc(
                     f"{prefix}_health_warnings",
@@ -455,6 +501,8 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                     _joined_path("disks", "volumes", index, "health", "warnings"),
                     entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
                     parent_section="disks",
+                    filter_group_key=prefix,
+                    filter_group_label=disk_name,
                 ),
             ]
         )
@@ -551,6 +599,8 @@ def _desc(
     explanation: bool = False,
     optional_string: bool = False,
     options: tuple[str, ...] | None = None,
+    filter_group_key: str | None = None,
+    filter_group_label: str | None = None,
 ) -> FleetPulseSensorDescription:
     return FleetPulseSensorDescription(
         key=key,
@@ -566,6 +616,8 @@ def _desc(
         native_unit_of_measurement=native_unit_of_measurement,
         entity_category=entity_category,
         options=options,
+        filter_group_key=filter_group_key,
+        filter_group_label=filter_group_label,
     )
 
 

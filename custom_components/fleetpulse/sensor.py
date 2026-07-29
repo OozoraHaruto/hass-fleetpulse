@@ -8,6 +8,7 @@ from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
+    SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -15,6 +16,7 @@ from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from .const import (
+    CONF_SELECTED_SENSOR_GROUP_KEYS,
     CONF_SELECTED_SENSOR_KEYS,
     CONF_SENSOR_FILTER_MODE,
     DOMAIN,
@@ -23,7 +25,7 @@ from .const import (
 from .entity import FleetPulseEntity
 from .models import (
     FleetPulseSensorDescription,
-    apply_sensor_filter,
+    apply_sensor_description_filter,
     discover_sensor_descriptions,
     get_sensor_native_value,
 )
@@ -42,18 +44,16 @@ async def async_setup_entry(
     @callback
     def async_add_discovered_sensors() -> None:
         descriptions = discover_sensor_descriptions(coordinator.data or {})
-        discovered_keys = [description.key for description in descriptions]
-        active_keys = set(
-            apply_sensor_filter(
-                discovered_keys,
-                entry.options.get(CONF_SENSOR_FILTER_MODE, FILTER_EXCLUDE),
-                entry.options.get(CONF_SELECTED_SENSOR_KEYS, []),
-            )
+        active_descriptions = apply_sensor_description_filter(
+            descriptions,
+            entry.options.get(CONF_SENSOR_FILTER_MODE, FILTER_EXCLUDE),
+            entry.options.get(CONF_SELECTED_SENSOR_KEYS, []),
+            entry.options.get(CONF_SELECTED_SENSOR_GROUP_KEYS, []),
         )
         new_entities = [
             FleetPulseSensor(runtime, entry, description)
-            for description in descriptions
-            if description.key in active_keys and description.key not in known_keys
+            for description in active_descriptions
+            if description.key not in known_keys
         ]
         known_keys.update(entity._fleetpulse_description.key for entity in new_entities)
         if new_entities:
@@ -78,7 +78,7 @@ class FleetPulseSensor(FleetPulseEntity, SensorEntity):
             translation_key=description.translation_key,
             name=description.name,
             device_class=cast(SensorDeviceClass | None, description.device_class),
-            state_class=description.state_class,
+            state_class=cast(SensorStateClass | None, description.state_class),
             native_unit_of_measurement=description.native_unit_of_measurement,
             entity_category=cast(EntityCategory | None, description.entity_category),
             options=list(description.options) if description.options else None,
@@ -86,7 +86,7 @@ class FleetPulseSensor(FleetPulseEntity, SensorEntity):
         self._attr_device_class = cast(
             SensorDeviceClass | None, description.device_class
         )
-        self._attr_state_class = description.state_class
+        self._attr_state_class = cast(SensorStateClass | None, description.state_class)
         self._attr_native_unit_of_measurement = description.native_unit_of_measurement
         self._attr_entity_category = cast(
             EntityCategory | None, description.entity_category

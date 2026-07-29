@@ -5,6 +5,7 @@ from typing import Any
 
 from custom_components.fleetpulse.models import (
     DEFAULT_FILTER_MODE,
+    apply_sensor_description_filter,
     apply_sensor_filter,
     build_device_identifier,
     build_suggested_object_id,
@@ -232,6 +233,41 @@ class FleetPulseModelsTest(unittest.TestCase):
             descriptions["disk_0_root_health_temperature_celsius"].name,
             "Disk / Health Temperature",
         )
+
+    def test_disk_sensor_descriptions_share_mount_point_filter_group(self) -> None:
+        descriptions = {
+            description.key: description
+            for description in discover_sensor_descriptions(STATS)
+        }
+
+        self.assertEqual(
+            descriptions["disk_0_root_total_bytes"].filter_group_key,
+            "disk_0_root",
+        )
+        self.assertEqual(
+            descriptions["disk_0_root_total_bytes"].filter_group_label,
+            "Disk /",
+        )
+        self.assertEqual(
+            descriptions["disk_0_root_health_temperature_celsius"].filter_group_key,
+            "disk_0_root",
+        )
+
+    def test_excluded_group_hides_all_matching_disk_mount_point_sensors(self) -> None:
+        descriptions = discover_sensor_descriptions(STATS)
+        active = apply_sensor_description_filter(
+            descriptions,
+            "exclude",
+            selected_sensor_keys=[],
+            selected_sensor_group_keys=["disk_0_root"],
+        )
+        active_keys = {description.key for description in active}
+
+        self.assertIn("disks_status", active_keys)
+        self.assertNotIn("disk_0_root_mount_point", active_keys)
+        self.assertNotIn("disk_0_root_total_bytes", active_keys)
+        self.assertNotIn("disk_0_root_free_bytes", active_keys)
+        self.assertNotIn("disk_0_root_health_temperature_celsius", active_keys)
 
     def test_exclude_filter_keeps_new_unselected_keys_by_default(self) -> None:
         self.assertEqual(

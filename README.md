@@ -48,10 +48,13 @@ Open the integration options to edit sensor filtering:
 
 - **exclude**: show every discovered sensor except selected ignored sensors.
 - **include**: show only selected sensors.
+- **selected sensor groups**: hide every sensor in a discovered group, such as
+  all metrics for one disk mount point.
 
 Newly discovered sensors appear automatically in `exclude` mode. In `include`
 mode, newly discovered sensors stay hidden until selected. Saved stale sensor
-keys remain in the options data so switching modes does not erase preferences.
+keys and group keys remain in the options data so switching modes does not erase
+preferences.
 
 ## Troubleshooting
 

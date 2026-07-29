@@ -47,6 +47,7 @@
         "description": "{reason}",
         "data": {
           "sensor_filter_mode": "Sensor filter mode",
+          "selected_sensor_group_keys": "Selected sensor groups",
           "selected_sensor_keys": "Selected sensor keys"
         }
       }

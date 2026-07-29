@@ -21,6 +21,7 @@ from .api import CannotConnect, FleetPulseClient, InvalidAuth, InvalidResponse
 from .const import (
     CONF_IP,
     CONF_PORT,
+    CONF_SELECTED_SENSOR_GROUP_KEYS,
     CONF_SELECTED_SENSOR_KEYS,
     CONF_SENSOR_FILTER_MODE,
     CONF_SSL,
@@ -71,6 +72,7 @@ class FleetPulseConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: i
                     data=user_input,
                     options={
                         CONF_SENSOR_FILTER_MODE: FILTER_EXCLUDE,
+                        CONF_SELECTED_SENSOR_GROUP_KEYS: [],
                         CONF_SELECTED_SENSOR_KEYS: [],
                     },
                 )
@@ -161,46 +163,82 @@ class FleetPulseOptionsFlow(config_entries.OptionsFlow):
         sensor_options.extend(
             SelectOptionDict(value=key, label=f"Stale: {key}") for key in stale_keys
         )
+        sensor_group_options = _sensor_group_options(
+            discovered_descriptions, current_options
+        )
 
         if not sensor_options:
-            return self.async_show_form(
-                step_id="init",
-                data_schema=vol.Schema(
-                    {
-                        vol.Required(
-                            CONF_SENSOR_FILTER_MODE,
-                            default=current_options.get(
-                                CONF_SENSOR_FILTER_MODE, DEFAULT_FILTER_MODE
-                            ),
-                        ): vol.In([FILTER_EXCLUDE, FILTER_INCLUDE]),
-                        vol.Optional(CONF_SELECTED_SENSOR_KEYS, default=[]): list,
-                    }
-                ),
-                description_placeholders={"reason": "no_sensor_keys"},
-            )
-
-        return self.async_show_form(
-            step_id="init",
-            data_schema=vol.Schema(
-                {
-                    vol.Required(
-                        CONF_SENSOR_FILTER_MODE,
-                        default=current_options.get(
-                            CONF_SENSOR_FILTER_MODE, DEFAULT_FILTER_MODE
-                        ),
-                    ): vol.In([FILTER_EXCLUDE, FILTER_INCLUDE]),
-                    vol.Optional(
-                        CONF_SELECTED_SENSOR_KEYS,
-                        default=current_options.get(CONF_SELECTED_SENSOR_KEYS, []),
-                    ): SelectSelector(
+            empty_sensor_schema: dict[Any, Any] = {
+                vol.Required(
+                    CONF_SENSOR_FILTER_MODE,
+                    default=current_options.get(
+                        CONF_SENSOR_FILTER_MODE, DEFAULT_FILTER_MODE
+                    ),
+                ): vol.In([FILTER_EXCLUDE, FILTER_INCLUDE])
+            }
+            if sensor_group_options:
+                empty_sensor_schema[_sensor_group_schema_key(current_options)] = (
+                    SelectSelector(
                         SelectSelectorConfig(
-                            options=sensor_options,
+                            options=sensor_group_options,
                             multiple=True,
                             mode=SelectSelectorMode.LIST,
                         )
-                    ),
-                }
-            ),
+                    )
+                )
+            else:
+                empty_sensor_schema[
+                    vol.Optional(
+                        CONF_SELECTED_SENSOR_GROUP_KEYS,
+                        default=current_options.get(
+                            CONF_SELECTED_SENSOR_GROUP_KEYS, []
+                        ),
+                    )
+                ] = list
+            empty_sensor_schema[
+                vol.Optional(
+                    CONF_SELECTED_SENSOR_KEYS,
+                    default=current_options.get(CONF_SELECTED_SENSOR_KEYS, []),
+                )
+            ] = list
+            return self.async_show_form(
+                step_id="init",
+                data_schema=vol.Schema(empty_sensor_schema),
+                description_placeholders={"reason": "no_sensor_keys"},
+            )
+
+        sensor_schema: dict[Any, Any] = {
+            vol.Required(
+                CONF_SENSOR_FILTER_MODE,
+                default=current_options.get(
+                    CONF_SENSOR_FILTER_MODE, DEFAULT_FILTER_MODE
+                ),
+            ): vol.In([FILTER_EXCLUDE, FILTER_INCLUDE])
+        }
+        if sensor_group_options:
+            sensor_schema[_sensor_group_schema_key(current_options)] = SelectSelector(
+                SelectSelectorConfig(
+                    options=sensor_group_options,
+                    multiple=True,
+                    mode=SelectSelectorMode.LIST,
+                )
+            )
+        sensor_schema[
+            vol.Optional(
+                CONF_SELECTED_SENSOR_KEYS,
+                default=current_options.get(CONF_SELECTED_SENSOR_KEYS, []),
+            )
+        ] = SelectSelector(
+            SelectSelectorConfig(
+                options=sensor_options,
+                multiple=True,
+                mode=SelectSelectorMode.LIST,
+            )
+        )
+
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(sensor_schema),
         )
 
 
@@ -227,3 +265,30 @@ def _current_descriptions(hass, config_entry) -> list:
     if not runtime or not runtime.get("coordinator").data:
         return []
     return discover_sensor_descriptions(runtime["coordinator"].data)
+
+
+def _sensor_group_schema_key(current_options: dict[str, Any]) -> vol.Optional:
+    return vol.Optional(
+        CONF_SELECTED_SENSOR_GROUP_KEYS,
+        default=current_options.get(CONF_SELECTED_SENSOR_GROUP_KEYS, []),
+    )
+
+
+def _sensor_group_options(
+    discovered_descriptions: list,
+    current_options: dict[str, Any],
+) -> list[SelectOptionDict]:
+    groups: dict[str, str] = {}
+    for description in discovered_descriptions:
+        group_key = description.filter_group_key
+        group_label = description.filter_group_label
+        if group_key and group_label and group_key not in groups:
+            groups[group_key] = group_label
+
+    stale_keys = sorted(
+        set(current_options.get(CONF_SELECTED_SENSOR_GROUP_KEYS, [])) - set(groups)
+    )
+    return [
+        *(SelectOptionDict(value=key, label=label) for key, label in groups.items()),
+        *(SelectOptionDict(value=key, label=f"Stale: {key}") for key in stale_keys),
+    ]
