@@ -23,6 +23,7 @@ UNIT_MEGABYTES = "MB"
 UNIT_CELSIUS = "°C"
 UNIT_PERCENT = "%"
 UNIT_SECONDS = "s"
+PERCENT_DISPLAY_PRECISION = 3
 
 
 StatsPayload = Mapping[str, Any]
@@ -44,6 +45,7 @@ class FleetPulseSensorDescription:
     device_class: str | None = None
     state_class: str | None = None
     native_unit_of_measurement: str | None = None
+    suggested_display_precision: int | None = None
     entity_category: str | None = None
     options: tuple[str, ...] | None = None
     filter_group_key: str | None = None
@@ -271,9 +273,10 @@ def _static_descriptions() -> list[FleetPulseSensorDescription]:
             "cpu_utilization_percent",
             "CPU Utilization",
             "CPU",
-            _path("cpu", "utilization_percent"),
+            _percent_path("cpu", "utilization_percent"),
             state_class=STATE_CLASS_MEASUREMENT,
             native_unit_of_measurement=UNIT_PERCENT,
+            suggested_display_precision=PERCENT_DISPLAY_PRECISION,
             parent_section="cpu",
         ),
         _desc(
@@ -375,9 +378,10 @@ def _cpu_core_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescript
             f"cpu_core_{index}_utilization_percent",
             f"CPU Core {index} Utilization",
             "CPU",
-            _path("cpu", "per_core_utilization_percent", index),
+            _percent_path("cpu", "per_core_utilization_percent", index),
             state_class=STATE_CLASS_MEASUREMENT,
             native_unit_of_measurement=UNIT_PERCENT,
+            suggested_display_precision=PERCENT_DISPLAY_PRECISION,
             parent_section="cpu",
         )
         for index in range(len(cores))
@@ -459,9 +463,10 @@ def _disk_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]
                     f"{prefix}_percent_used",
                     f"{disk_name} Used Percent",
                     "Disk",
-                    _path("disks", "volumes", index, "percent_used"),
+                    _percent_path("disks", "volumes", index, "percent_used"),
                     state_class=STATE_CLASS_MEASUREMENT,
                     native_unit_of_measurement=UNIT_PERCENT,
+                    suggested_display_precision=PERCENT_DISPLAY_PRECISION,
                     parent_section="disks",
                     filter_group_key=prefix,
                     filter_group_label=disk_name,
@@ -565,9 +570,10 @@ def _gpu_descriptions(stats: StatsPayload) -> list[FleetPulseSensorDescription]:
                     f"{prefix}_utilization_percent",
                     f"GPU {index} Utilization",
                     "GPU",
-                    _path("gpu", "devices", index, "utilization_percent"),
+                    _percent_path("gpu", "devices", index, "utilization_percent"),
                     state_class=STATE_CLASS_MEASUREMENT,
                     native_unit_of_measurement=UNIT_PERCENT,
+                    suggested_display_precision=PERCENT_DISPLAY_PRECISION,
                     parent_section="gpu",
                 ),
                 _desc(
@@ -599,6 +605,7 @@ def _desc(
     explanation: bool = False,
     optional_string: bool = False,
     options: tuple[str, ...] | None = None,
+    suggested_display_precision: int | None = None,
     filter_group_key: str | None = None,
     filter_group_label: str | None = None,
 ) -> FleetPulseSensorDescription:
@@ -614,6 +621,7 @@ def _desc(
         device_class=device_class,
         state_class=state_class,
         native_unit_of_measurement=native_unit_of_measurement,
+        suggested_display_precision=suggested_display_precision,
         entity_category=entity_category,
         options=options,
         filter_group_key=filter_group_key,
@@ -636,6 +644,23 @@ def _path(*parts: str | int) -> ValueGetter:
         return current
 
     return getter
+
+
+def _percent_path(*parts: str | int) -> ValueGetter:
+    getter = _path(*parts)
+
+    def percentage_getter(stats: StatsPayload) -> Any:
+        value = getter(stats)
+        if value is None:
+            return None
+        if isinstance(value, bool):
+            return value
+        try:
+            return round(value, PERCENT_DISPLAY_PRECISION)
+        except TypeError:
+            return value
+
+    return percentage_getter
 
 
 def _megabytes_path(*parts: str | int) -> ValueGetter:

@@ -212,6 +212,35 @@ class FleetPulseModelsTest(unittest.TestCase):
             64,
         )
 
+    def test_percentage_sensors_are_limited_to_three_decimal_places(self) -> None:
+        stats = deepcopy(STATS)
+        stats["cpu"]["utilization_percent"] = 12.34567
+        stats["cpu"]["per_core_utilization_percent"] = [0.00049, 99.9999]
+        stats["disks"]["volumes"][0]["percent_used"] = 66.66666
+        stats["gpu"]["status"] = "available"
+        stats["gpu"]["devices"][0]["utilization_percent"] = 33.33333
+        descriptions = {
+            description.key: description
+            for description in discover_sensor_descriptions(stats)
+        }
+
+        for sensor_key, expected_value in (
+            ("cpu_utilization_percent", 12.346),
+            ("cpu_core_0_utilization_percent", 0.0),
+            ("cpu_core_1_utilization_percent", 100.0),
+            ("disk_0_root_percent_used", 66.667),
+            ("gpu_0_m2_gpu_utilization_percent", 33.333),
+        ):
+            with self.subTest(sensor_key=sensor_key):
+                self.assertEqual(
+                    get_sensor_native_value(descriptions[sensor_key], stats),
+                    expected_value,
+                )
+                self.assertEqual(
+                    descriptions[sensor_key].suggested_display_precision,
+                    3,
+                )
+
     def test_missing_nullable_values_are_unavailable(self) -> None:
         descriptions = {
             description.key: description

@@ -173,6 +173,7 @@ class FleetPulseSensor(FleetPulseEntity, SensorEntity):
             device_class=cast(SensorDeviceClass | None, description.device_class),
             state_class=cast(SensorStateClass | None, description.state_class),
             native_unit_of_measurement=description.native_unit_of_measurement,
+            suggested_display_precision=description.suggested_display_precision,
             entity_category=cast(EntityCategory | None, description.entity_category),
             options=list(description.options) if description.options else None,
         )
@@ -181,6 +182,7 @@ class FleetPulseSensor(FleetPulseEntity, SensorEntity):
         )
         self._attr_state_class = cast(SensorStateClass | None, description.state_class)
         self._attr_native_unit_of_measurement = description.native_unit_of_measurement
+        self._attr_suggested_display_precision = description.suggested_display_precision
         self._attr_entity_category = cast(
             EntityCategory | None, description.entity_category
         )
