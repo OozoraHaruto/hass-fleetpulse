@@ -319,6 +319,16 @@ def _static_descriptions() -> list[FleetPulseSensorDescription]:
             UNIT_MEGABYTES,
             parent_section="memory",
         ),
+        _desc(
+            "memory_percent_used",
+            "Memory Percent Used",
+            "Memory",
+            _percent_path("memory", "percent_used"),
+            state_class=STATE_CLASS_MEASUREMENT,
+            native_unit_of_measurement=UNIT_PERCENT,
+            suggested_display_precision=PERCENT_DISPLAY_PRECISION,
+            parent_section="memory",
+        ),
     ]
     for section, category in (
         ("system", "System"),

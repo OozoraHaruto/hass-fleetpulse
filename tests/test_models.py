@@ -49,6 +49,7 @@ STATS: dict[str, Any] = {
         "used_bytes": 0,
         "free_bytes": None,
         "available_bytes": 80,
+        "percent_used": 0,
     },
     "disks": {
         "status": "available",
@@ -142,6 +143,7 @@ class FleetPulseModelsTest(unittest.TestCase):
                 "memory_used_bytes",
                 "memory_free_bytes",
                 "memory_available_bytes",
+                "memory_percent_used",
                 "disks_status",
                 "disks_scope",
                 "disks_error",
@@ -216,6 +218,7 @@ class FleetPulseModelsTest(unittest.TestCase):
         stats = deepcopy(STATS)
         stats["cpu"]["utilization_percent"] = 12.34567
         stats["cpu"]["per_core_utilization_percent"] = [0.00049, 99.9999]
+        stats["memory"]["percent_used"] = 42.42424
         stats["disks"]["volumes"][0]["percent_used"] = 66.66666
         stats["gpu"]["status"] = "available"
         stats["gpu"]["devices"][0]["utilization_percent"] = 33.33333
@@ -228,6 +231,7 @@ class FleetPulseModelsTest(unittest.TestCase):
             ("cpu_utilization_percent", 12.346),
             ("cpu_core_0_utilization_percent", 0.0),
             ("cpu_core_1_utilization_percent", 100.0),
+            ("memory_percent_used", 42.424),
             ("disk_0_root_percent_used", 66.667),
             ("gpu_0_m2_gpu_utilization_percent", 33.333),
         ):

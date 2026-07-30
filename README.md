@@ -34,7 +34,7 @@ FleetPulse creates sensors for scalar values in the stats payload, including:
 - Target hostname, platform, architecture, and machine ID.
 - System status, scope, uptime, and load averages.
 - CPU model, core count, total utilization, and per-core utilization.
-- Memory total, used, free, and available values in MB.
+- Memory total, used, free, available values in MB, and percent used.
 - Disk status plus per-volume capacity, usage, filesystem, and health values.
 - GPU status plus per-device vendor, model, memory, utilization, and temperature.
 
