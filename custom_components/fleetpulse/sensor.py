@@ -12,6 +12,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
@@ -50,6 +51,14 @@ async def async_setup_entry(
             entry.options.get(CONF_SELECTED_SENSOR_KEYS, []),
             entry.options.get(CONF_SELECTED_SENSOR_GROUP_KEYS, []),
         )
+        active_keys = {description.key for description in active_descriptions}
+        inactive_keys = {description.key for description in descriptions} - active_keys
+        _remove_inactive_sensor_registry_entries(
+            hass,
+            entry,
+            runtime["device_identifier"],
+            inactive_keys,
+        )
         new_entities = [
             FleetPulseSensor(runtime, entry, description)
             for description in active_descriptions
@@ -61,6 +70,26 @@ async def async_setup_entry(
 
     async_add_discovered_sensors()
     entry.async_on_unload(coordinator.async_add_listener(async_add_discovered_sensors))
+
+
+def _remove_inactive_sensor_registry_entries(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    device_identifier: str,
+    inactive_keys: set[str],
+) -> None:
+    """Remove registry entries for sensors hidden by the current filter."""
+    if not inactive_keys:
+        return
+    inactive_unique_ids = {
+        f"{device_identifier}_{sensor_key}" for sensor_key in inactive_keys
+    }
+    entity_registry = er.async_get(hass)
+    for registry_entry in er.async_entries_for_config_entry(
+        entity_registry, entry.entry_id
+    ):
+        if registry_entry.unique_id in inactive_unique_ids:
+            entity_registry.async_remove(registry_entry.entity_id)
 
 
 class FleetPulseSensor(FleetPulseEntity, SensorEntity):
