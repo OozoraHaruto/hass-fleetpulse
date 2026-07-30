@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from typing import cast
+from collections.abc import Iterable, Mapping
+from typing import Any, cast
 
+from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -11,6 +13,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
+from homeassistant.const import CONF_UNIT_OF_MEASUREMENT
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import EntityCategory
@@ -30,6 +33,9 @@ from .models import (
     discover_sensor_descriptions,
     get_sensor_native_value,
 )
+
+SENSOR_PRIVATE_OPTIONS_DOMAIN = f"{SENSOR_DOMAIN}.private"
+SUGGESTED_UNIT_OF_MEASUREMENT = "suggested_unit_of_measurement"
 
 
 async def async_setup_entry(
@@ -58,6 +64,12 @@ async def async_setup_entry(
             entry,
             runtime["device_identifier"],
             inactive_keys,
+        )
+        _sync_active_sensor_registry_units(
+            hass,
+            entry,
+            runtime["device_identifier"],
+            active_descriptions,
         )
         new_entities = [
             FleetPulseSensor(runtime, entry, description)
@@ -90,6 +102,58 @@ def _remove_inactive_sensor_registry_entries(
     ):
         if registry_entry.unique_id in inactive_unique_ids:
             entity_registry.async_remove(registry_entry.entity_id)
+
+
+def _sync_active_sensor_registry_units(
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    device_identifier: str,
+    active_descriptions: Iterable[FleetPulseSensorDescription],
+) -> None:
+    """Refresh stale suggested units for active sensors."""
+    active_descriptions_by_unique_id = {
+        f"{device_identifier}_{description.key}": description
+        for description in active_descriptions
+        if description.native_unit_of_measurement is not None
+    }
+    if not active_descriptions_by_unique_id:
+        return
+
+    entity_registry = er.async_get(hass)
+    for registry_entry in er.async_entries_for_config_entry(
+        entity_registry, entry.entry_id
+    ):
+        description = active_descriptions_by_unique_id.get(registry_entry.unique_id)
+        if description is None or _has_user_configured_sensor_unit(registry_entry):
+            continue
+
+        private_options = _mapping_options(
+            registry_entry.options.get(SENSOR_PRIVATE_OPTIONS_DOMAIN)
+        )
+        if (
+            private_options.get(SUGGESTED_UNIT_OF_MEASUREMENT)
+            == description.native_unit_of_measurement
+        ):
+            continue
+
+        updated_private_options = dict(private_options)
+        updated_private_options[SUGGESTED_UNIT_OF_MEASUREMENT] = (
+            description.native_unit_of_measurement
+        )
+        entity_registry.async_update_entity_options(
+            registry_entry.entity_id,
+            SENSOR_PRIVATE_OPTIONS_DOMAIN,
+            updated_private_options,
+        )
+
+
+def _has_user_configured_sensor_unit(registry_entry: Any) -> bool:
+    sensor_options = _mapping_options(registry_entry.options.get(SENSOR_DOMAIN))
+    return CONF_UNIT_OF_MEASUREMENT in sensor_options
+
+
+def _mapping_options(value: Any) -> Mapping[str, Any]:
+    return value if isinstance(value, Mapping) else {}
 
 
 class FleetPulseSensor(FleetPulseEntity, SensorEntity):

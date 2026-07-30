@@ -57,9 +57,15 @@ class FakeCoordinator:
 class FakeEntityRegistry:
     def __init__(self) -> None:
         self.removed_entity_ids: list[str] = []
+        self.updated_options: list[tuple[str, str, dict[str, str]]] = []
 
     def async_remove(self, entity_id: str) -> None:
         self.removed_entity_ids.append(entity_id)
+
+    def async_update_entity_options(
+        self, entity_id: str, domain: str, options: dict[str, str]
+    ) -> None:
+        self.updated_options.append((entity_id, domain, options))
 
 
 class FleetPulseSensorTest(unittest.IsolatedAsyncioTestCase):
@@ -92,10 +98,12 @@ class FleetPulseSensorTest(unittest.IsolatedAsyncioTestCase):
             SimpleNamespace(
                 entity_id="sensor.fleetpulse_server_room_disk_0_root_total_bytes",
                 unique_id="machine-123_disk_0_root_total_bytes",
+                options={},
             ),
             SimpleNamespace(
                 entity_id="sensor.fleetpulse_server_room_cpu_utilization_percent",
                 unique_id="machine-123_cpu_utilization_percent",
+                options={},
             ),
         ]
         added_entities = []
@@ -122,4 +130,80 @@ class FleetPulseSensorTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(
             registry.removed_entity_ids,
             ["sensor.fleetpulse_server_room_disk_0_root_total_bytes"],
+        )
+
+    async def test_setup_updates_stale_byte_suggested_units_to_megabytes(
+        self,
+    ) -> None:
+        coordinator = FakeCoordinator()
+        hass = SimpleNamespace(
+            data={
+                DOMAIN: {
+                    "entry-id": {
+                        "coordinator": coordinator,
+                        "device_identifier": "machine-123",
+                    }
+                }
+            }
+        )
+        entry = SimpleNamespace(
+            entry_id="entry-id",
+            options={
+                CONF_SENSOR_FILTER_MODE: "exclude",
+                CONF_SELECTED_SENSOR_GROUP_KEYS: [],
+                CONF_SELECTED_SENSOR_KEYS: [],
+            },
+            data={"name": "Server Room", "ip": "10.0.0.7", "port": 35338},
+            async_on_unload=lambda unsubscribe: None,
+        )
+        registry = FakeEntityRegistry()
+        registered_entries = [
+            SimpleNamespace(
+                entity_id="sensor.fleetpulse_server_room_memory_total_bytes",
+                unique_id="machine-123_memory_total_bytes",
+                options={
+                    "sensor.private": {
+                        "suggested_unit_of_measurement": "B",
+                    },
+                },
+            ),
+            SimpleNamespace(
+                entity_id="sensor.fleetpulse_server_room_cpu_utilization_percent",
+                unique_id="machine-123_cpu_utilization_percent",
+                options={
+                    "sensor.private": {
+                        "suggested_unit_of_measurement": "%",
+                    },
+                },
+            ),
+        ]
+
+        def add_entities(entities, update_before_add: bool = False) -> None:
+            pass
+
+        with (
+            patch(
+                "homeassistant.helpers.entity_registry.async_get",
+                return_value=registry,
+            ),
+            patch(
+                "homeassistant.helpers.entity_registry.async_entries_for_config_entry",
+                return_value=registered_entries,
+            ),
+        ):
+            await async_setup_entry(
+                cast(Any, hass),
+                cast(Any, entry),
+                cast(AddEntitiesCallback, add_entities),
+            )
+
+        self.assertEqual(
+            registry.updated_options,
+            [
+                (
+                    "sensor.fleetpulse_server_room_memory_total_bytes",
+                    "sensor.private",
+                    {"suggested_unit_of_measurement": "MB"},
+                )
+            ],
         )
